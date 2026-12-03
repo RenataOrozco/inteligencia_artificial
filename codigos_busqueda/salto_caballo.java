@@ -1,9 +1,7 @@
-package org.example;
-
 import java.util.Random;
 
 
-public class Main {
+public class salto_caballo {
 private static int N = 5;
 private static int num_casillas = N * N;
 private static int[] mov_fila = { 1, 2, 2, 1, -1, -2, -2, -1};
