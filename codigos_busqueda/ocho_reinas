@@ -1,0 +1,75 @@
+package org.example;
+
+import java.util.Random;
+
+public class Main {
+    private static int N = 5;
+    private static int num_casillas = N * N;
+
+    private static int[] mov_fila = { 1,  2, 2, 1, -1, -2, -2, -1};
+    private static int[] mov_col  = {-2, -1, 1, 2,  2,  1, -1, -2};
+
+    public static void main(String[] args) {
+        int[][] tablero = new int[N][N];
+        int[][] reglas = new int[N][N];
+
+        Random rand = new Random(); // Inicio aleatorio
+        int filaInicio = rand.nextInt(N);
+        int colInicio  = rand.nextInt(N);
+
+        tablero[filaInicio][colInicio] = 1;
+        reglas[filaInicio][colInicio] = 0;
+
+        if (buscarDFS(tablero, reglas, filaInicio, colInicio, 1)) {
+            System.out.println("Recorrido completado\n");
+            mostrarTablero(tablero, reglas);
+        } else {
+            System.out.println("No existe un recorrido desde la posición inicial (" + filaInicio + ", " + colInicio + ").");
+        }
+    }
+
+    private static boolean buscarDFS(int[][] tablero, int[][] reglas, int filaActual, int colActual, int saltoActual) {
+
+        if (saltoActual == num_casillas) {
+            return true;
+        }
+
+        for (int i = 0; i < 8; i++) {
+            int nuevaFila = filaActual + mov_fila[i]; // Recorrido de filas
+            int nuevaCol  = colActual + mov_col[i];  // Recorrido de columnas
+
+            if (movimientoValido(tablero, nuevaFila, nuevaCol)) {
+                tablero[nuevaFila][nuevaCol] = saltoActual + 1; // Registrar movimiento
+                reglas[nuevaFila][nuevaCol] = i + 1;            // Registra la regla usada (1 a 8)
+
+                if (buscarDFS(tablero, reglas, nuevaFila, nuevaCol, saltoActual + 1)) {
+                    return true; // Solución encontrada
+                }
+
+                tablero[nuevaFila][nuevaCol] = 0; // Deshacer movimiento si falla
+                reglas[nuevaFila][nuevaCol] = 0;  // Limpiar regla en backtracking
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean movimientoValido(int[][] tablero, int fila, int col) {
+        return (fila >= 0 && fila < N && col >= 0 && col < N && tablero[fila][col] == 0);
+    }
+
+    private static void mostrarTablero(int[][] tablero, int[][] reglas) {
+        System.out.println("Formato -> [Paso : Regla]");
+        for (int i = 0; i < N; i++) {
+            for (int j = 0; j < N; j++) {
+                if (reglas[i][j] == 0) {
+                    System.out.printf("[%2d : E.I.] ", tablero[i][j]); // Estado Inicial
+                } else {
+                    System.out.printf("[%2d : R%d  ] ", tablero[i][j], reglas[i][j]);
+                }
+            }
+            System.out.println(); // Salto de línea por cada fila del tablero
+        }
+        System.out.println();
+    }
+}
