@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visor de Mastografías Tridimensionales</title>
+    <link rel="stylesheet" href="css/style.css?v=4">
+    <script src="lib/vtk.js"></script>
+</head>
+<body>
+    <header id="app-header">
+        <div class="header-title">
+            <h1>Visor de Mastografías Tridimensionales</h1>
+            <p class="header-desc">Visor de Mastografías Tridimensionales</p>
+        </div>
+        <div class="disclaimer-banner">
+            Herramienta educativa. No sustituye un diagnóstico médico.
+        </div>
+    </header>
+
+    <main id="app-main">
+        <aside id="panel-left" class="panel">
+            <section class="panel-section">
+                <h2 class="section-title">Cámara</h2>
+                <div class="button-group">
+                    <button id="btn-rotate" class="btn btn-tool active" title="Modo Rotar">Rotar</button>
+                    <button id="btn-zoom" class="btn btn-tool" title="Modo Zoom">Zoom</button>
+                    <button id="btn-pan" class="btn btn-tool" title="Modo Desplazar">Pan</button>
+                    <button id="btn-reset" class="btn btn-tool btn-accent" title="Reiniciar vista">Reiniciar</button>
+                </div>
+                <p class="help-text">Ratón: Arrastrar=Rotar | Rueda=Zoom | Shift+Arrastrar=Pan</p>
+            </section>
+
+            <section class="panel-section">
+                <h2 class="section-title">Transferencia de Opacidad</h2>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Grasa (baja densidad)</span>
+                        <span id="val-fat" class="slider-value">0%</span>
+                    </label>
+                    <input type="range" id="slider-fat" min="0" max="100" value="0" class="slider slider-fat">
+                </div>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Tejido glandular</span>
+                        <span id="val-glandular" class="slider-value">40%</span>
+                    </label>
+                    <input type="range" id="slider-glandular" min="0" max="100" value="40" class="slider slider-glandular">
+                </div>
+                <div class="slider-group">
+                    <label class="slider-label">
+                        <span>Anomalía / Masa densa</span>
+                        <span id="val-anomaly" class="slider-value">90%</span>
+                    </label>
+                    <input type="range" id="slider-anomaly" min="0" max="100" value="90" class="slider slider-anomaly">
+                </div>
+                <button id="btn-reset-opacity" class="btn btn-tool btn-full" title="Volver a los valores por defecto">Restablecer</button>
+            </section>
+
+            <section class="panel-section">
+                <h2 class="section-title">Datos</h2>
+                <label for="file-upload" class="btn btn-tool btn-full">Subir archivo DICOM</label>
+                <input type="file" id="file-upload" accept=".dcm,.dicom" style="display:none;">
+                <p id="upload-status" class="help-text"></p>
+            </section>
+        </aside>
+
+        <div id="viewer-container">
+            <div id="vtk-viewer"></div>
+            <div id="loading-overlay" class="loading-overlay">
+                <div class="spinner"></div>
+                <p>Cargando volumen...</p>
+            </div>
+        </div>
+
+        <aside id="panel-right" class="panel">
+            <section class="panel-section">
+                <h2 class="section-title">Análisis IA</h2>
+                <button id="btn-analyze" class="btn btn-primary btn-full">Analizar con IA</button>
+                <div id="analysis-results" class="results-container" style="display:none;">
+                    <div id="result-status" class="result-status">-</div>
+                    <div class="result-item">
+                        <span class="result-label">Modelo:</span>
+                        <span id="result-model" class="result-value">-</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Confianza (estimada):</span>
+                        <span id="result-confidence" class="result-value">-</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Coordenadas (vóxel):</span>
+                        <div id="result-coords" class="result-coords">-</div>
+                    </div>
+                    <p id="result-disclaimer" class="help-text">
+                        Prototipo de detector de anomalías basado en IA 
+                        no sustituyen un diagnóstico médico.
+                    </p>
+                    <p id="result-details" class="help-text"></p>
+                </div>
+            </section>
+
+            <section class="panel-section">
+                <h2 class="section-title">Bounding Box</h2>
+                <div class="toggle-container">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-bbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span class="toggle-label">Bounding Box</span>
+                    <span id="bbox-status" class="badge badge-off">OFF</span>
+                </div>
+            </section>
+
+            <section class="panel-section">
+                <h2 class="section-title">Información</h2>
+                <div id="volume-info" class="info-container">
+                    <div class="info-item">
+                        <span class="info-label">Dimensiones:</span>
+                        <span id="info-dimensions" class="info-value">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Espaciado:</span>
+                        <span id="info-spacing" class="info-value">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Origen:</span>
+                        <span id="info-origin" class="info-value">-</span>
+                    </div>
+                </div>
+            </section>
+
+            <details id="graphics-data" class="panel-section">
+                <summary class="section-title">Datos de Graficación</summary>
+                <div class="info-container">
+                    <div class="info-item">
+                        <span class="info-label">Posición cámara:</span>
+                        <span id="gd-cam-pos" class="info-value">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Punto focal:</span>
+                        <span id="gd-cam-focal" class="info-value">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Ángulo de visión:</span>
+                        <span id="gd-cam-angle" class="info-value">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Distancia (zoom):</span>
+                        <span id="gd-cam-dist" class="info-value">-</span>
+                    </div>
+                </div>
+                <p class="help-text">Caja: mundo = origen + vóxel × espaciado</p>
+                <pre id="gd-bbox" class="graphics-formula">Sin caja (ejecuta el análisis IA)</pre>
+            </details>
+        </aside>
+    </main>
+
+    <footer id="status-bar">
+        <span id="status-text">Listo</span>
+        <span id="status-fps">FPS: --</span>
+    </footer>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

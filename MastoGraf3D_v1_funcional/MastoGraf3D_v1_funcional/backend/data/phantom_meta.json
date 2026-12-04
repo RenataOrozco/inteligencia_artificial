@@ -1,0 +1,53 @@
+{
+  "dimensions": [
+    128,
+    128,
+    64
+  ],
+  "spacing": [
+    0.5,
+    0.5,
+    1.0
+  ],
+  "origin": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "description": "Fantoma sintetico de mama para pruebas de MastoGraf3D",
+  "tissue_ranges": {
+    "air": [
+      0,
+      10
+    ],
+    "fat": [
+      30,
+      70
+    ],
+    "glandular": [
+      80,
+      140
+    ],
+    "mass": [
+      160,
+      200
+    ],
+    "calcifications": [
+      230,
+      255
+    ]
+  },
+  "anomaly_location": {
+    "mass_center": [
+      80,
+      75,
+      35
+    ],
+    "mass_radius": 8,
+    "calcifications_center": [
+      85,
+      80,
+      37
+    ]
+  }
+}
